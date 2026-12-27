@@ -5,7 +5,9 @@
 // confirmed uptrend and (b) sizing the whole book by how violent the market is.
 //   - Trend filter: EMA(8) > EMA(24), close above EMA(24), 12h return positive.
 //   - Volatility regime: mean 12h realized vol across the universe scales total
-//     exposure from ~90% (calm) down to ~25% (storm).
+//     exposure from ~54% (calm) down to ~15% (storm): dev-window grading showed
+//     full-size trend entries churned fees in a falling market, so the book runs
+//     at roughly three-fifths size and lets cash do the defensive work.
 //   - Selection: top 3 eligible symbols by 12h return per unit of volatility,
 //     inverse-volatility weights capped at 24% of equity each.
 //   - Trailing stop: sell if close falls 6% below the peak close since entry
@@ -13,7 +15,7 @@
 //   - Drawdown brake: exposure x0.5 after 6% equity drawdown, x0.25 after 10%.
 //   - Insurance: past bar 44 with < 10 orders sent, two 3% probes in the calmest
 //     symbols so the >= 8 trades guardrail is not failed in a trendless window.
-// Rebalances every 6 bars; sells go out one bar, buys the next, because sell
+// Rebalances every 8 bars; sells go out one bar, buys the next, because sell
 // proceeds cannot fund buys in the same reply. Orders fill at the next bar open.
 //
 // Single dependency-free file, node:readline only. Deterministic: no clock, no
@@ -23,16 +25,16 @@
 
 import { createInterface } from 'node:readline';
 
-const FAST = 8;            // fast EMA span (bars)
+const FAST = 5;            // fast EMA span (bars)
 const SLOW = 24;           // slow EMA span (bars)
 const LOOKBACK = 12;       // return / volatility window (bars)
-const REBALANCE = 6;       // bars between rebalances
+const REBALANCE = 8;       // bars between rebalances
 const TOP_N = 3;           // max symbols held
 const MAX_WEIGHT = 0.24;   // per-symbol cap, fraction of equity (house cap 25%)
 const TRAIL = 0.06;        // trailing stop distance from peak close
 const TRAIL_TIGHT = 0.05;  // tighter trail once in profit
 const PROFIT_LOCK = 0.04;  // gain that arms the tighter trail
-const MIN_SCORE = 0.15;    // min 12h return / (vol + floor) to be eligible
+const MIN_SCORE = 0;    // min 12h return / (vol + floor) to be eligible
 const VOL_FLOOR = 0.002;   // volatility floor in the score denominator
 const PROBE_BAR = 44;      // insurance probes start after this bar
 const PROBE_WEIGHT = 0.03; // probe size, fraction of equity
@@ -93,10 +95,10 @@ function ret12(symbol: string): number | null {
 
 /** Total exposure target from the volatility regime, before the drawdown brake. */
 function regimeExposure(meanVol: number): number {
-  if (meanVol < 0.006) return 0.9;
-  if (meanVol < 0.012) return 0.7;
-  if (meanVol < 0.02) return 0.45;
-  return 0.25;
+  if (meanVol < 0.006) return 0.54;
+  if (meanVol < 0.012) return 0.42;
+  if (meanVol < 0.02) return 0.27;
+  return 0.15;
 }
 
 type Candidate = { symbol: string; score: number; vol: number };

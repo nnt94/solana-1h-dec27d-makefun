@@ -9,12 +9,12 @@ Entry for the make.fun bounty **Solana 1H Bar Paper Sprint (Dec 27)**: a determi
 ## Strategy
 
 - **Trend filter first.** A symbol is only eligible while its 8-hour EMA sits above its 24-hour EMA, price holds above the slow EMA, and the trailing 12-hour return is positive. No trend, no position — cash is a position.
-- **Volatility regime sizes the book.** The universe's average 12-hour realized volatility sets total exposure: calm markets run near 90% invested, stormy ones cut to about a quarter, so a long-only bot is mostly out of the way when hourly swings get violent.
+- **Volatility regime sizes the book.** The universe's average 12-hour realized volatility sets total exposure: calm markets run near 54% invested, stormy ones cut to about 15%, so a long-only bot is mostly out of the way when hourly swings get violent.
 - **Risk-adjusted selection.** Eligible symbols are ranked by 12-hour return per unit of volatility; the top three are held with inverse-volatility weights, each capped at 24% of equity.
 - **Trailing stop.** Every position tracks its peak close since entry and is sold if price falls 6% below that peak (5% once the position is up at least 4%), locking in runs instead of riding them back down.
 - **Drawdown brake.** Exposure halves after a 6% peak-to-trough fall in equity and quarters after 10%, keeping the 25% guardrail far away.
 - **Trade-count insurance.** If a trendless market keeps the bot in cash past bar 44 with too few orders sent, it opens two small 3% probes in the calmest symbols so the 8-trade guardrail is not failed outright.
-- Rebalances every 6 bars; sells and buys are split across consecutive bars because sell proceeds cannot fund same-reply buys.
+- Rebalances every 8 bars; sells and buys are split across consecutive bars because sell proceeds cannot fund same-reply buys.
 
 ## Run
 
